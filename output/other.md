@@ -129,7 +129,6 @@ Active jobs are in `active_jobs_big_tech.md` and `active_jobs_startups.md`.
 | Canva | empty | 0 postings | https://careers.smartrecruiters.com/canva |
 | Cisco | error | HTTPError: HTTP Error 429: Too Many Requests | https://cisco.wd5.myworkdayjobs.com/Cisco_Careers |
 | Citadel | empty | 0 postings | https://www.linkedin.com/jobs/search?f_C=163056&location=India |
-| Citi (CISPL) | error | HTTPError: HTTP Error 429: Too Many Requests | https://citi.wd5.myworkdayjobs.com/2 |
 | Codemantra | empty | 0 postings | https://www.linkedin.com/jobs/search?f_C=125472&location=India |
 | Cogoport | empty | 0 postings | https://www.linkedin.com/jobs/search?f_C=13184718&location=India |
 | Confluent | empty | 0 postings | https://jobs.ashbyhq.com/confluent |
@@ -141,7 +140,6 @@ Active jobs are in `active_jobs_big_tech.md` and `active_jobs_startups.md`.
 | Gameskraft | empty | 0 postings | https://www.linkedin.com/jobs/search?f_C=14522920&location=India |
 | Gullak Money | empty | 0 postings | https://www.linkedin.com/jobs/search?f_C=81619019&location=India |
 | HashiCorp | empty | 0 postings | https://www.linkedin.com/jobs/search?f_C=2830763&location=India |
-| Hewlett Packard Enterprise | error | HTTPError: HTTP Error 429: Too Many Requests | https://hpe.wd5.myworkdayjobs.com/Jobsathpe |
 | HubSpot | empty | 0 postings | https://www.linkedin.com/jobs/search?f_C=68529&location=India |
 | Human Holdings | empty | 0 postings | https://www.linkedin.com/jobs/search?f_C=11781429&location=India |
 | HyperVerge | empty | 0 postings | https://apply.workable.com/hyperverge |
@@ -150,7 +148,6 @@ Active jobs are in `active_jobs_big_tech.md` and `active_jobs_startups.md`.
 | Junglee Games | empty | 0 postings | https://apply.workable.com/junglee-games |
 | Kaleyra | empty | 0 postings | https://apply.workable.com/kaleyra |
 | Komprise | empty | 0 postings | https://www.linkedin.com/jobs/search?f_C=6407291&location=India |
-| Mastercard | error | IncompleteRead: IncompleteRead(0 bytes read) | https://mastercard.wd1.myworkdayjobs.com/CorporateCareers |
 | Microsoft India | error | HTTPError: HTTP Error 429: Too Many Requests | https://apply.careers.microsoft.com/careers?domain=microsoft.com |
 | OYO | empty | 0 postings | https://www.linkedin.com/jobs/search?f_C=3716484&location=India |
 | OfBusiness | empty | 0 postings | https://www.linkedin.com/jobs/search?f_C=10485930&location=India |
@@ -158,6 +155,7 @@ Active jobs are in `active_jobs_big_tech.md` and `active_jobs_startups.md`.
 | Plivo | error | HTTPError: HTTP Error 404: Not Found | https://jobs.lever.co/plivo |
 | Pluang | manual | read by Claude | https://pluanghrms.darwinbox.com/ms/candidate/careers |
 | Quadeye | empty | 0 postings | https://www.linkedin.com/jobs/search?f_C=10167707&location=India |
+| Qualcomm | error | HTTPError: HTTP Error 429: TOO MANY REQUESTS | https://careers.qualcomm.com/careers?domain=qualcomm.com |
 | RED Health | error | HTTPError: HTTP Error 403: Forbidden | https://redhealth.darwinbox.in/ms/candidate/careers |
 | SWYM | empty | 0 postings | https://www.linkedin.com/jobs/search?f_C=3116089&location=India |
 | ServiceNow | empty | 0 postings | https://careers.smartrecruiters.com/servicenow |
