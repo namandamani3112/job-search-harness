@@ -18711,6 +18711,38 @@
    "url": "https://www.linkedin.com/search/results/content/?keywords=Netr%20founding%20engineer",
    "why": "Python/SQL data systems + AI agents for quick commerce; founder Jai Agrawal posted 2026-11-24; CV by email given in the post"
   },
+  "manual:h_results_content__keywords_Sparkonomy_20founding_20engineer": {
+   "board": "manual",
+   "company": "Sparkonomy",
+   "exp": "2-4 yrs",
+   "first_seen": "2026-12-29",
+   "last_seen": "2026-12-29",
+   "loc": "Remote (India)",
+   "referral": "Low: founder hiring directly (Priyansh Goel)",
+   "salary": "unknown (early-stage startup; ask)",
+   "size": "startup",
+   "status": "active",
+   "tier": "Good",
+   "title": "Founding Engineer (Backend & Data)",
+   "url": "https://www.linkedin.com/search/results/content/?keywords=Sparkonomy%20founding%20engineer",
+   "why": "2-4 yrs Python, data engineering & production AI agents; fully remote across India (LinkedIn post 2026-12-29, JD link in post comments)"
+  },
+  "manual:https___famapp.in_careers": {
+   "board": "manual",
+   "company": "Fam (FamPay)",
+   "exp": "2+ yrs (SDE 2)",
+   "first_seen": "2026-12-29",
+   "last_seen": "2026-12-29",
+   "loc": "Bengaluru (On-site)",
+   "referral": "Low: fintech startup",
+   "salary": "25-40 (est. FamPay SDE 2 Bengaluru)",
+   "size": "startup",
+   "status": "active",
+   "tier": "Strong",
+   "title": "SDE 2, Infra",
+   "url": "https://famapp.in/careers",
+   "why": "Core infrastructure & platform engineering for high-volume payments systems (matches UBS K8s/HA/fintech work; spotted via LinkedIn hiring digest 2026-12-29)"
+  },
   "manual:https___www.linkedin.com_jobs_view_4217131706": {
    "board": "manual",
    "company": "Arcadia",
