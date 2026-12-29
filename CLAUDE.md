@@ -11,7 +11,7 @@ The user (Naman) runs this manually from Claude CLI. There is no cron, no headle
 - `apis.md`: append-only log of every API, endpoint, tool or technique used for fetching or detecting jobs. **Whenever anything new is used (new platform adapter, endpoint, WebFetch of a manual site, probing trick), append it there: to the relevant table and as a dated row in the Log.**
 - `jobs.json`: state. Never hand-edit job records when a `jobs.py set` will do.
 - `.jobs_cache/`: job descriptions for review.
-- `output/`: generated. Never edit by hand; run `python jobs.py render`. `active_jobs_big_tech.md` (big tech, large MNCs, banks), `active_jobs_startups.md` (startups and mid-size), `other.md` (applied/interviewing, archive, boards needing attention). The split is guessed from the `referral` text; override a job with `jobs.py set <id> size=big|startup` (user, 2026-11-20).
+- `output/`: generated. Never edit by hand; run `python jobs.py render` to generate `output/jobs.html` (interactive dashboard with tabs for All Active, New, Big Tech, Startups, Applied/Interviewing, Archive, and Boards needing attention; replaced the old `.md` tables per user 2026-12-29). The big-tech vs startup split is guessed from the `referral` text; override a job with `jobs.py set <id> size=big|startup` (user, 2026-11-20).
 
 Statuses: `new` (needs review), `active`, `skip`, `applied`, `interviewing`, `offer`, `rejected`, `archived` (applied, posting closed).
 

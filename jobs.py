@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Job tracker: fetch job boards, track state in jobs.json, render output/*.md.
+"""Job tracker: fetch job boards, track state in jobs.json, render output/jobs.html.
 
 Supported: Greenhouse, Lever, Ashby, Workday, Oracle Cloud HCM, SmartRecruiters, Workable, Eightfold, Darwinbox,
 MyNextHire, Radancy and Jibe career sites, Apple, Amazon, Atlassian, IBM.
@@ -14,7 +14,7 @@ Usage:
   python jobs.py set ID key=value ...   # update fields (tier, status, exp, salary, referral, why, notes, title, loc, url, company, size=big|startup)
   python jobs.py add key=value ...      # add a manual job (company, title, loc, url required)
   python jobs.py list [status]          # list jobs, optionally by status
-  python jobs.py render                 # regenerate output/ (active_jobs_big_tech.md, active_jobs_startups.md, other.md)
+  python jobs.py render                 # regenerate output/jobs.html (interactive HTML dashboard)
   python jobs.py postdate URL ...       # posting date of X/Twitter status or LinkedIn post URLs (from the ID), age in days
 """
 import html
@@ -1150,20 +1150,9 @@ def cmd_list(status=None):
 
 # ---------- render ----------
 
-def esc(s):
-    return str(s or "").replace("|", "\\|").replace("\n", " ")
-
-
-def table(rows, cols):
-    head = "| " + " | ".join(c for c, _ in cols) + " |\n|" + "---|" * len(cols) + "\n"
-    return head + "".join("| " + " | ".join(esc(f(r)) if c != "Link" else f(r) for c, f in cols) + " |\n"
-                          for r in rows)
-
-
-SALARY_NOTE = ("\n_Est. salary = rough total-comp range in lakh/year for ~2–3 yrs experience in India, estimated by Claude from "
-               "general market knowledge and the CTC figures in `companies.md` (older rows), or looked up on AmbitionBox / Glassdoor / "
-               "Levels.fyi (rows that name a source, from 2026-10-09). Not from the postings; verify on "
-               "Glassdoor/AmbitionBox/Levels.fyi before negotiating._\n")
+SALARY_NOTE = ("Est. salary = rough total-comp range in lakh/year for ~2–3 yrs experience in India, estimated from "
+               "general market knowledge and the CTC figures in companies.md (older rows), or looked up on AmbitionBox / "
+               "Glassdoor / Levels.fyi (rows that name a source). Not from the postings; verify before negotiating.")
 
 
 def company_size(j):
@@ -1178,67 +1167,798 @@ def company_size(j):
     return "startup"
 
 
+HTML_TEMPLATE = r"""<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Job Hunt Dashboard — Naman Damani</title>
+<style>
+  :root {
+    --bg: #0b0f19;
+    --bg-elev: #111827;
+    --bg-card: #141c2e;
+    --bg-card-hover: #19233a;
+    --bg-soft: #1e293b;
+    --border: rgba(148, 163, 184, 0.16);
+    --border-strong: rgba(148, 163, 184, 0.30);
+    --text: #f1f5f9;
+    --text-muted: #94a3b8;
+    --text-dim: #64748b;
+    --accent: #6366f1;
+    --accent-hover: #4f46e5;
+    --accent-soft: rgba(99, 102, 241, 0.15);
+    --strong-bg: rgba(16, 185, 129, 0.14);
+    --strong-fg: #34d399;
+    --strong-bd: rgba(16, 185, 129, 0.35);
+    --good-bg: rgba(56, 189, 248, 0.14);
+    --good-fg: #38bdf8;
+    --good-bd: rgba(56, 189, 248, 0.35);
+    --stretch-bg: rgba(245, 158, 11, 0.14);
+    --stretch-fg: #fbbf24;
+    --stretch-bd: rgba(245, 158, 11, 0.35);
+    --danger-bg: rgba(244, 63, 94, 0.14);
+    --danger-fg: #fb7185;
+    --danger-bd: rgba(244, 63, 94, 0.35);
+    --purple-bg: rgba(168, 85, 247, 0.16);
+    --purple-fg: #c084fc;
+    --shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.55);
+    --radius: 14px;
+  }
+  [data-theme="light"] {
+    --bg: #f8fafc;
+    --bg-elev: #ffffff;
+    --bg-card: #ffffff;
+    --bg-card-hover: #f8fafc;
+    --bg-soft: #f1f5f9;
+    --border: rgba(15, 23, 42, 0.10);
+    --border-strong: rgba(15, 23, 42, 0.22);
+    --text: #0f172a;
+    --text-muted: #475569;
+    --text-dim: #64748b;
+    --accent: #4f46e5;
+    --accent-hover: #4338ca;
+    --accent-soft: rgba(79, 70, 229, 0.10);
+    --strong-bg: rgba(5, 150, 105, 0.10);
+    --strong-fg: #047857;
+    --strong-bd: rgba(5, 150, 105, 0.30);
+    --good-bg: rgba(2, 132, 199, 0.10);
+    --good-fg: #0369a1;
+    --good-bd: rgba(2, 132, 199, 0.30);
+    --stretch-bg: rgba(217, 119, 6, 0.11);
+    --stretch-fg: #b45309;
+    --stretch-bd: rgba(217, 119, 6, 0.30);
+    --danger-bg: rgba(225, 29, 72, 0.10);
+    --danger-fg: #be123c;
+    --danger-bd: rgba(225, 29, 72, 0.30);
+    --purple-bg: rgba(147, 51, 234, 0.10);
+    --purple-fg: #7e22ce;
+    --shadow: 0 8px 24px -10px rgba(15, 23, 42, 0.12);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 1400px; margin: 0 auto; padding: 24px 20px 64px; }
+
+  /* Header */
+  .hero {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 16px; margin-bottom: 22px;
+    padding: 22px 26px; border-radius: 18px;
+    background: radial-gradient(1200px 300px at 0% 0%, rgba(99, 102, 241, 0.22), transparent 60%),
+                radial-gradient(900px 260px at 100% 0%, rgba(16, 185, 129, 0.14), transparent 55%),
+                var(--bg-elev);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+  }
+  .hero h1 { margin: 0; font-size: 1.55rem; font-weight: 750; letter-spacing: -0.02em; }
+  .hero-sub { margin: 4px 0 0; color: var(--text-muted); font-size: 0.9rem; }
+  .hero-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .icon-btn {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 9px 14px; border-radius: 10px; cursor: pointer;
+    border: 1px solid var(--border-strong); background: var(--bg-soft);
+    color: var(--text); font-size: 0.85rem; font-weight: 600;
+    transition: all .15s ease;
+  }
+  .icon-btn:hover { border-color: var(--accent); background: var(--accent-soft); }
+
+  /* KPI Strip */
+  .kpis {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+    gap: 12px; margin-bottom: 20px;
+  }
+  .kpi {
+    background: var(--bg-elev); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 14px 16px; cursor: pointer;
+    transition: transform .15s ease, border-color .15s ease;
+  }
+  .kpi:hover { transform: translateY(-2px); border-color: var(--border-strong); }
+  .kpi-label { font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); font-weight: 650; }
+  .kpi-val { font-size: 1.6rem; font-weight: 800; margin-top: 4px; letter-spacing: -0.02em; }
+  .kpi-sub { font-size: 0.78rem; color: var(--text-dim); margin-top: 2px; }
+  .kpi.kpi-strong .kpi-val { color: var(--strong-fg); }
+  .kpi.kpi-new .kpi-val { color: var(--purple-fg); }
+  .kpi.kpi-good .kpi-val { color: var(--good-fg); }
+
+  /* Tabs */
+  .tabs {
+    display: flex; gap: 8px; flex-wrap: wrap;
+    margin-bottom: 16px; padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .tab {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 9px 15px; border-radius: 10px; cursor: pointer;
+    background: transparent; border: 1px solid transparent;
+    color: var(--text-muted); font-weight: 600; font-size: 0.88rem;
+    transition: all .15s ease;
+  }
+  .tab:hover { color: var(--text); background: var(--bg-soft); }
+  .tab.active { background: var(--accent); color: #fff; box-shadow: 0 4px 14px -4px rgba(99, 102, 241, 0.7); }
+  .tab .cnt {
+    font-size: 0.75rem; font-weight: 700; padding: 2px 7px; border-radius: 999px;
+    background: rgba(148, 163, 184, 0.18);
+  }
+  .tab.active .cnt { background: rgba(255, 255, 255, 0.24); color: #fff; }
+
+  /* Filter toolbar */
+  .toolbar {
+    display: flex; flex-direction: column; gap: 12px;
+    background: var(--bg-elev); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 14px 16px; margin-bottom: 18px;
+  }
+  .toolbar-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .search-box {
+    flex: 1 1 280px; position: relative;
+  }
+  .search-box input {
+    width: 100%; padding: 10px 14px 10px 38px; border-radius: 10px;
+    border: 1px solid var(--border-strong); background: var(--bg);
+    color: var(--text); font-size: 0.9rem; outline: none;
+  }
+  .search-box input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .search-box .s-ico {
+    position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+    color: var(--text-dim); pointer-events: none; font-size: 0.95rem;
+  }
+  select.ctrl {
+    padding: 9px 12px; border-radius: 10px; border: 1px solid var(--border-strong);
+    background: var(--bg); color: var(--text); font-size: 0.85rem; font-weight: 500;
+    cursor: pointer; outline: none;
+  }
+  select.ctrl:focus { border-color: var(--accent); }
+  .pills { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .pill {
+    padding: 6px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: 600;
+    border: 1px solid var(--border-strong); background: transparent; color: var(--text-muted);
+    cursor: pointer; transition: all .14s ease;
+  }
+  .pill:hover { color: var(--text); border-color: var(--accent); }
+  .pill.active { background: var(--accent-soft); color: var(--text); border-color: var(--accent); }
+  .pill.tier-Strong.active { background: var(--strong-bg); color: var(--strong-fg); border-color: var(--strong-bd); }
+  .pill.tier-Good.active { background: var(--good-bg); color: var(--good-fg); border-color: var(--good-bd); }
+  .pill.tier-Stretch.active { background: var(--stretch-bg); color: var(--stretch-fg); border-color: var(--stretch-bd); }
+
+  .meta-bar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 10px; margin-bottom: 14px; font-size: 0.85rem; color: var(--text-muted);
+  }
+  .salary-note {
+    font-size: 0.78rem; color: var(--text-dim); margin: 0 0 16px;
+    padding: 10px 14px; border-radius: 10px; background: var(--bg-soft); border: 1px solid var(--border);
+  }
+
+  /* Cards Grid */
+  .grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(410px, 1fr));
+    gap: 16px;
+  }
+  @media (max-width: 520px) { .grid { grid-template-columns: 1fr; } }
+
+  .card {
+    display: flex; flex-direction: column; gap: 12px;
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: 16px; padding: 18px 20px;
+    box-shadow: var(--shadow);
+    transition: transform .16s ease, border-color .16s ease, background .16s ease;
+    position: relative;
+  }
+  .card:hover { transform: translateY(-2px); border-color: var(--border-strong); background: var(--bg-card-hover); }
+  .card.is-new { border-left: 3.5px solid var(--purple-fg); }
+  .card.local-applied { opacity: 0.68; }
+
+  .card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .company-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .company { font-size: 0.86rem; font-weight: 750; color: var(--text-muted); letter-spacing: 0.01em; }
+  .role { margin: 4px 0 0; font-size: 1.08rem; font-weight: 750; color: var(--text); line-height: 1.3; }
+
+  .badges { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; flex-shrink: 0; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 9px; border-radius: 999px; font-size: 0.72rem; font-weight: 700;
+    border: 1px solid transparent; white-space: nowrap;
+  }
+  .b-Strong { background: var(--strong-bg); color: var(--strong-fg); border-color: var(--strong-bd); }
+  .b-Good { background: var(--good-bg); color: var(--good-fg); border-color: var(--good-bd); }
+  .b-Stretch { background: var(--stretch-bg); color: var(--stretch-fg); border-color: var(--stretch-bd); }
+  .b-new { background: var(--purple-bg); color: var(--purple-fg); border-color: rgba(192,132,252,0.4); }
+  .b-size { background: var(--bg-soft); color: var(--text-muted); border-color: var(--border); }
+  .b-pune { background: rgba(16, 185, 129, 0.14); color: var(--strong-fg); border-color: var(--strong-bd); }
+  .b-remote { background: rgba(99, 102, 241, 0.16); color: #a5b4fc; border-color: rgba(99, 102, 241, 0.35); }
+  [data-theme="light"] .b-remote { color: #4338ca; }
+  .b-status { background: var(--good-bg); color: var(--good-fg); border-color: var(--good-bd); text-transform: capitalize; }
+  .b-status.s-rejected, .b-status.s-error { background: var(--danger-bg); color: var(--danger-fg); border-color: var(--danger-bd); }
+  .b-status.s-archived, .b-status.s-empty { background: var(--bg-soft); color: var(--text-muted); border-color: var(--border); }
+  .b-status.s-manual { background: var(--stretch-bg); color: var(--stretch-fg); border-color: var(--stretch-bd); }
+
+  .facts {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 12px;
+    padding: 11px 13px; border-radius: 12px;
+    background: var(--bg-soft); border: 1px solid var(--border);
+    font-size: 0.82rem;
+  }
+  .fact { min-width: 0; }
+  .fact-k { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-dim); font-weight: 700; }
+  .fact-v { color: var(--text); font-weight: 550; margin-top: 1px; word-break: break-word; }
+  .fact.full { grid-column: 1 / -1; }
+
+  .why {
+    font-size: 0.87rem; color: var(--text); line-height: 1.5;
+    padding: 10px 12px; border-radius: 10px;
+    background: rgba(99, 102, 241, 0.06); border: 1px solid var(--border);
+  }
+  .why-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-dim); font-weight: 750; margin-bottom: 3px; }
+  .notes-box { font-size: 0.82rem; color: var(--text-muted); padding: 8px 11px; border-radius: 9px; background: var(--bg-soft); border-left: 3px solid var(--accent); }
+
+  .card-foot {
+    margin-top: auto; padding-top: 8px; border-top: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  }
+  .dates { font-size: 0.76rem; color: var(--text-dim); }
+  .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .btn-apply {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 9px 16px; border-radius: 10px; text-decoration: none;
+    background: linear-gradient(135deg, #6366f1, #4f46e5);
+    color: #fff; font-weight: 700; font-size: 0.85rem;
+    box-shadow: 0 6px 18px -6px rgba(99, 102, 241, 0.75);
+    transition: transform .14s ease, filter .14s ease;
+  }
+  .btn-apply:hover { transform: translateY(-1px); filter: brightness(1.08); }
+  .btn-sec {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 8px 11px; border-radius: 10px; cursor: pointer;
+    border: 1px solid var(--border-strong); background: var(--bg-soft);
+    color: var(--text-muted); font-size: 0.78rem; font-weight: 600;
+    transition: all .14s ease;
+  }
+  .btn-sec:hover { color: var(--text); border-color: var(--accent); }
+  .btn-sec.marked { background: var(--strong-bg); color: var(--strong-fg); border-color: var(--strong-bd); }
+
+  /* Table view */
+  .tbl-wrap {
+    overflow-x: auto; border-radius: 14px; border: 1px solid var(--border);
+    background: var(--bg-elev); box-shadow: var(--shadow);
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+  th, td { padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { background: var(--bg-soft); font-size: 0.73rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); font-weight: 700; position: sticky; top: 0; }
+  tr:hover td { background: var(--bg-card-hover); }
+  td.col-why { max-width: 340px; }
+  td.col-ref { max-width: 220px; }
+
+  .empty {
+    text-align: center; padding: 54px 20px; color: var(--text-muted);
+    background: var(--bg-elev); border: 1px dashed var(--border-strong); border-radius: 16px;
+  }
+  .toast {
+    position: fixed; bottom: 22px; right: 22px; z-index: 99;
+    padding: 11px 16px; border-radius: 10px; background: #0f172a; color: #f8fafc;
+    border: 1px solid var(--accent); box-shadow: 0 12px 28px rgba(0,0,0,0.45);
+    font-size: 0.85rem; font-weight: 600; opacity: 0; pointer-events: none;
+    transform: translateY(10px); transition: all .2s ease;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div>
+      <h1>Job Hunt Dashboard</h1>
+      <p class="hero-sub" id="heroSub"></p>
+    </div>
+    <div class="hero-actions">
+      <button class="icon-btn" id="viewBtn" title="Switch between Cards and Table view">Table View</button>
+      <button class="icon-btn" id="themeBtn" title="Toggle Dark / Light theme">Light Mode</button>
+    </div>
+  </header>
+
+  <section class="kpis" id="kpis"></section>
+  <nav class="tabs" id="tabs"></nav>
+
+  <section class="toolbar" id="toolbar">
+    <div class="toolbar-row">
+      <div class="search-box">
+        <span class="s-ico">&#128269;</span>
+        <input type="text" id="q" placeholder="Search company, role, location, Java, Kubernetes, Salesforce, Pune..." />
+      </div>
+      <select class="ctrl" id="sortSel">
+        <option value="newest">Sort: Newest first</option>
+        <option value="tier_newest">Sort: Tier &rarr; Newest</option>
+        <option value="tier_alpha">Sort: Tier &rarr; Company A–Z</option>
+        <option value="salary_desc">Sort: Est. Salary (High &rarr; Low)</option>
+        <option value="company">Sort: Company A–Z</option>
+      </select>
+      <select class="ctrl" id="refSel">
+        <option value="all">Referral: Any</option>
+        <option value="high">Referral: Very high / High</option>
+        <option value="medium">Referral: Medium</option>
+        <option value="low">Referral: Low (direct)</option>
+      </select>
+    </div>
+    <div class="toolbar-row">
+      <div class="pills" id="tierPills">
+        <button class="pill active" data-tier="all">All Tiers</button>
+        <button class="pill tier-Strong" data-tier="Strong">Strong</button>
+        <button class="pill tier-Good" data-tier="Good">Good</button>
+        <button class="pill tier-Stretch" data-tier="Stretch">Stretch</button>
+      </div>
+      <div class="pills" id="locPills" style="margin-left:auto;">
+        <button class="pill active" data-loc="all">All Cities</button>
+        <button class="pill" data-loc="pune">Pune (Local)</button>
+        <button class="pill" data-loc="bengaluru">Bengaluru</button>
+        <button class="pill" data-loc="hyderabad">Hyderabad</button>
+        <button class="pill" data-loc="remote">Remote</button>
+        <button class="pill" data-loc="other">Other</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="salary-note" id="salaryNote"></div>
+  <div class="meta-bar">
+    <div id="resultInfo"></div>
+    <button class="btn-sec" id="resetBtn" style="display:none;">Reset filters</button>
+  </div>
+
+  <main id="content"></main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script id="job-data" type="application/json">__DATA_JSON__</script>
+<script>
+(() => {
+  const DATA = JSON.parse(document.getElementById('job-data').textContent);
+  const TIER_RANK = { Strong: 0, Good: 1, Stretch: 2 };
+  const STORAGE_APPLIED = 'naman_jobs_local_applied_v1';
+  const STORAGE_THEME = 'naman_jobs_theme_v1';
+
+  let localApplied = new Set(JSON.parse(localStorage.getItem(STORAGE_APPLIED) || '[]'));
+  let state = {
+    tab: 'all',
+    q: '',
+    tier: 'all',
+    loc: 'all',
+    ref: 'all',
+    sort: 'newest',
+    view: 'cards',
+  };
+
+  // Theme init
+  const savedTheme = localStorage.getItem(STORAGE_THEME) || 'dark';
+  document.documentElement.setAttribute('data-theme', savedTheme);
+  document.getElementById('themeBtn').textContent = savedTheme === 'dark' ? 'Light Mode' : 'Dark Mode';
+
+  const latestDate = DATA.latest_date;
+  const activeJobs = DATA.jobs.filter(j => j.status === 'active');
+  const latestJobs = activeJobs.filter(j => j.first_seen === latestDate);
+  const bigJobs = activeJobs.filter(j => j.size === 'big');
+  const startupJobs = activeJobs.filter(j => j.size === 'startup');
+  const trackedJobs = DATA.jobs.filter(j => ['applied','interviewing','offer','rejected'].includes(j.status));
+  const archivedJobs = DATA.jobs.filter(j => j.status === 'archived');
+  const strongCount = activeJobs.filter(j => j.tier === 'Strong').length;
+  const puneRemoteCount = activeJobs.filter(j => /pune|remote|anywhere|worldwide/i.test(j.loc || '')).length;
+
+  document.getElementById('heroSub').textContent =
+    `Last refreshed: ${DATA.last_run} · Latest additions: ${latestDate} (${latestJobs.length} roles) · ${DATA.pending_count} awaiting review`;
+  document.getElementById('salaryNote').textContent = DATA.salary_note;
+
+  function esc(s) {
+    return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(t._tid);
+    t._tid = setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  function parseMaxSalary(sal) {
+    if (!sal) return -1;
+    const nums = (sal.match(/\d+(?:\.\d+)?/g) || []).map(Number).filter(n => n >= 5 && n <= 150);
+    return nums.length ? Math.max(...nums) : -1;
+  }
+
+  function locMatches(loc, filter) {
+    const l = (loc || '').toLowerCase();
+    if (filter === 'all') return true;
+    if (filter === 'pune') return l.includes('pune');
+    if (filter === 'bengaluru') return l.includes('bengal') || l.includes('bangalore');
+    if (filter === 'hyderabad') return l.includes('hyderabad');
+    if (filter === 'remote') return /remote|anywhere|worldwide|global/.test(l);
+    return !l.includes('pune') && !l.includes('bengal') && !l.includes('bangalore') && !l.includes('hyderabad') && !/remote|anywhere|worldwide|global/.test(l);
+  }
+
+  function refMatches(ref, filter) {
+    if (filter === 'all') return true;
+    const r = (ref || '').toLowerCase();
+    if (filter === 'high') return r.startsWith('high') || r.startsWith('very high');
+    if (filter === 'medium') return r.startsWith('medium');
+    if (filter === 'low') return r.startsWith('low');
+    return true;
+  }
+
+  function renderKPIs() {
+    const items = [
+      { label: 'Active Jobs', val: activeJobs.length, sub: `${bigJobs.length} big tech · ${startupJobs.length} startups`, cls: '', onClick: () => setTab('all') },
+      { label: `New (${latestDate})`, val: latestJobs.length, sub: 'Latest run findings', cls: 'kpi-new', onClick: () => setTab('latest') },
+      { label: 'Strong Matches', val: strongCount, sub: 'Top tier fit', cls: 'kpi-strong', onClick: () => { setTab('all'); setTier('Strong'); } },
+      { label: 'Pune / Remote', val: puneRemoteCount, sub: 'Local or remote India', cls: 'kpi-good', onClick: () => { setTab('all'); setLoc('pune'); } },
+      { label: 'Applied / Active Track', val: trackedJobs.length, sub: `${archivedJobs.length} archived`, cls: '', onClick: () => setTab('tracked') },
+    ];
+    const el = document.getElementById('kpis');
+    el.innerHTML = '';
+    items.forEach(it => {
+      const d = document.createElement('div');
+      d.className = 'kpi ' + it.cls;
+      d.innerHTML = `<div class="kpi-label">${esc(it.label)}</div><div class="kpi-val">${it.val}</div><div class="kpi-sub">${esc(it.sub)}</div>`;
+      d.onclick = it.onClick;
+      el.appendChild(d);
+    });
+  }
+
+  function renderTabs() {
+    const defs = [
+      ['all', 'All Active', activeJobs.length],
+      ['latest', `New (${latestDate})`, latestJobs.length],
+      ['big', 'Big Tech & MNCs', bigJobs.length],
+      ['startup', 'Startups & Mid-size', startupJobs.length],
+      ['tracked', 'Applied / Interviewing', trackedJobs.length],
+      ['archived', 'Archive (Closed)', archivedJobs.length],
+      ['boards', 'Boards Needing Attention', DATA.boards.length],
+    ];
+    const nav = document.getElementById('tabs');
+    nav.innerHTML = '';
+    defs.forEach(([id, label, cnt]) => {
+      const b = document.createElement('button');
+      b.className = 'tab' + (state.tab === id ? ' active' : '');
+      b.innerHTML = `${esc(label)} <span class="cnt">${cnt}</span>`;
+      b.onclick = () => setTab(id);
+      nav.appendChild(b);
+    });
+  }
+
+  function setTab(t) {
+    state.tab = t;
+    renderTabs();
+    renderMain();
+  }
+  function setTier(t) {
+    state.tier = t;
+    document.querySelectorAll('#tierPills .pill').forEach(p => p.classList.toggle('active', p.dataset.tier === t));
+    renderMain();
+  }
+  function setLoc(l) {
+    state.loc = l;
+    document.querySelectorAll('#locPills .pill').forEach(p => p.classList.toggle('active', p.dataset.loc === l));
+    renderMain();
+  }
+
+  function getFilteredJobs() {
+    let list = [];
+    if (state.tab === 'all') list = activeJobs;
+    else if (state.tab === 'latest') list = latestJobs;
+    else if (state.tab === 'big') list = bigJobs;
+    else if (state.tab === 'startup') list = startupJobs;
+    else if (state.tab === 'tracked') list = trackedJobs;
+    else if (state.tab === 'archived') list = archivedJobs;
+
+    const q = state.q.trim().toLowerCase();
+    list = list.filter(j => {
+      if (state.tier !== 'all' && j.tier !== state.tier) return false;
+      if (!locMatches(j.loc, state.loc)) return false;
+      if (!refMatches(j.referral, state.ref)) return false;
+      if (q) {
+        const hay = [j.company, j.title, j.loc, j.exp, j.salary, j.referral, j.why, j.notes, j.board, j.status, j.first_seen].join(' ').toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    const sorted = [...list];
+    const rank = j => (TIER_RANK[j.tier] ?? 9);
+    if (state.sort === 'newest') {
+      sorted.sort((a, b) => (b.first_seen || '').localeCompare(a.first_seen || '') || rank(a) - rank(b) || a.company.localeCompare(b.company));
+    } else if (state.sort === 'tier_newest') {
+      sorted.sort((a, b) => rank(a) - rank(b) || (b.first_seen || '').localeCompare(a.first_seen || '') || a.company.localeCompare(b.company));
+    } else if (state.sort === 'tier_alpha') {
+      sorted.sort((a, b) => rank(a) - rank(b) || a.company.localeCompare(b.company) || a.title.localeCompare(b.title));
+    } else if (state.sort === 'salary_desc') {
+      sorted.sort((a, b) => parseMaxSalary(b.salary) - parseMaxSalary(a.salary) || rank(a) - rank(b));
+    } else if (state.sort === 'company') {
+      sorted.sort((a, b) => a.company.localeCompare(b.company) || rank(a) - rank(b));
+    }
+    return sorted;
+  }
+
+  function renderBoards() {
+    const q = state.q.trim().toLowerCase();
+    const rows = DATA.boards.filter(b => !q || (b.company + ' ' + b.status + ' ' + b.detail + ' ' + b.url).toLowerCase().includes(q));
+    document.getElementById('resultInfo').textContent = `Showing ${rows.length} of ${DATA.boards.length} boards needing attention`;
+    if (!rows.length) {
+      document.getElementById('content').innerHTML = `<div class="empty">No boards match your search.</div>`;
+      return;
+    }
+    document.getElementById('content').innerHTML = `
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Company</th><th>Status</th><th>Detail</th><th>Career Page</th></tr></thead>
+          <tbody>
+            ${rows.map(b => `
+              <tr>
+                <td><strong>${esc(b.company)}</strong></td>
+                <td><span class="badge b-status s-${esc(b.status)}">${esc(b.status)}</span></td>
+                <td>${esc(b.detail)}</td>
+                <td><a class="btn-apply" style="padding:6px 12px;font-size:0.78rem;" href="${esc(b.url)}" target="_blank" rel="noopener noreferrer">Open &nearr;</a></td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>`;
+  }
+
+  function renderCards(rows) {
+    const isTrackedTab = state.tab === 'tracked' || state.tab === 'archived';
+    const html = rows.map(j => {
+      const isNew = j.first_seen === latestDate && j.status === 'active';
+      const isPune = /pune/i.test(j.loc || '');
+      const isRemote = /remote|anywhere|worldwide|global/i.test(j.loc || '');
+      const marked = localApplied.has(j.id);
+      return `
+      <article class="card ${isNew ? 'is-new' : ''} ${marked && !isTrackedTab ? 'local-applied' : ''}">
+        <div class="card-top">
+          <div style="min-width:0;">
+            <div class="company-row">
+              <span class="company">${esc(j.company)}</span>
+              <span class="badge b-size">${j.size === 'big' ? 'Big Tech / MNC' : 'Startup / Mid'}</span>
+              ${isNew ? '<span class="badge b-new">NEW</span>' : ''}
+              ${isPune ? '<span class="badge b-pune">Pune Local</span>' : ''}
+              ${isRemote ? '<span class="badge b-remote">Remote</span>' : ''}
+            </div>
+            <h2 class="role">${esc(j.title)}</h2>
+          </div>
+          <div class="badges">
+            ${j.tier ? `<span class="badge b-${esc(j.tier)}">${esc(j.tier)}</span>` : ''}
+            ${j.status !== 'active' ? `<span class="badge b-status s-${esc(j.status)}">${esc(j.status)}</span>` : ''}
+          </div>
+        </div>
+
+        <div class="facts">
+          <div class="fact"><div class="fact-k">Location</div><div class="fact-v">${esc(j.loc || '—')}</div></div>
+          <div class="fact"><div class="fact-k">Experience Asked</div><div class="fact-v">${esc(j.exp || 'Not stated')}</div></div>
+          <div class="fact full"><div class="fact-k">Est. Salary (LPA)</div><div class="fact-v">${esc(j.salary || 'Unverified')}</div></div>
+          <div class="fact full"><div class="fact-k">Referral Importance</div><div class="fact-v">${esc(j.referral || '—')}</div></div>
+        </div>
+
+        ${j.why ? `<div class="why"><div class="why-label">Why It Fits</div>${esc(j.why)}</div>` : ''}
+        ${j.notes ? `<div class="notes-box"><strong>Notes:</strong> ${esc(j.notes)}</div>` : ''}
+
+        <div class="card-foot">
+          <div class="dates">
+            Seen: ${esc(j.first_seen || '—')}${j.expired_on ? ` · Closed: ${esc(j.expired_on)}` : ''}${j.board ? ` · ${esc(j.board)}` : ''}
+          </div>
+          <div class="actions">
+            ${!isTrackedTab ? `<button class="btn-sec ${marked ? 'marked' : ''}" data-mark="${esc(j.id)}" title="Mark locally & copy CLI command">${marked ? '&#10003; Applied' : 'Mark Applied'}</button>` : ''}
+            <button class="btn-sec" data-copy="${esc(j.url)}" title="Copy application URL">Copy Link</button>
+            <a class="btn-apply" href="${esc(j.url)}" target="_blank" rel="noopener noreferrer">Apply Now &nearr;</a>
+          </div>
+        </div>
+      </article>`;
+    }).join('');
+    document.getElementById('content').innerHTML = `<div class="grid">${html}</div>`;
+  }
+
+  function renderTable(rows) {
+    const html = `
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Tier</th><th>Company &amp; Role</th><th>Location</th><th>Experience</th>
+              <th>Est. Salary (LPA)</th><th>Referral</th><th>Why It Fits</th><th>Seen</th><th>Apply</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map(j => {
+              const isNew = j.first_seen === latestDate && j.status === 'active';
+              return `
+              <tr>
+                <td>
+                  ${j.tier ? `<span class="badge b-${esc(j.tier)}">${esc(j.tier)}</span>` : '—'}
+                  ${isNew ? '<div style="margin-top:4px;"><span class="badge b-new">NEW</span></div>' : ''}
+                  ${j.status !== 'active' ? `<div style="margin-top:4px;"><span class="badge b-status s-${esc(j.status)}">${esc(j.status)}</span></div>` : ''}
+                </td>
+                <td>
+                  <strong>${esc(j.company)}</strong><br />
+                  <span>${esc(j.title)}</span>
+                  ${j.notes ? `<div style="font-size:0.76rem;color:var(--text-muted);margin-top:4px;">Note: ${esc(j.notes)}</div>` : ''}
+                </td>
+                <td>${esc(j.loc || '—')}</td>
+                <td>${esc(j.exp || '—')}</td>
+                <td>${esc(j.salary || '—')}</td>
+                <td class="col-ref">${esc(j.referral || '—')}</td>
+                <td class="col-why">${esc(j.why || '—')}</td>
+                <td style="white-space:nowrap;">${esc(j.first_seen || '—')}${j.expired_on ? `<br/><small>Closed ${esc(j.expired_on)}</small>` : ''}</td>
+                <td style="white-space:nowrap;">
+                  <a class="btn-apply" style="padding:7px 12px;font-size:0.8rem;" href="${esc(j.url)}" target="_blank" rel="noopener noreferrer">Apply &nearr;</a>
+                </td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>`;
+    document.getElementById('content').innerHTML = html;
+  }
+
+  function renderMain() {
+    const isBoards = state.tab === 'boards';
+    document.getElementById('tierPills').style.display = isBoards ? 'none' : 'flex';
+    document.getElementById('locPills').style.display = isBoards ? 'none' : 'flex';
+    document.getElementById('sortSel').style.display = isBoards ? 'none' : '';
+    document.getElementById('refSel').style.display = isBoards ? 'none' : '';
+
+    const hasFilters = state.q || state.tier !== 'all' || state.loc !== 'all' || state.ref !== 'all';
+    document.getElementById('resetBtn').style.display = hasFilters ? '' : 'none';
+
+    if (isBoards) { renderBoards(); return; }
+
+    const rows = getFilteredJobs();
+    document.getElementById('resultInfo').textContent = `Showing ${rows.length} role${rows.length === 1 ? '' : 's'}`;
+    if (!rows.length) {
+      document.getElementById('content').innerHTML = `<div class="empty">No matching jobs. Try clearing search or filters.</div>`;
+      return;
+    }
+    if (state.view === 'table') renderTable(rows);
+    else renderCards(rows);
+  }
+
+  // Events
+  document.getElementById('q').addEventListener('input', e => { state.q = e.target.value; renderMain(); });
+  document.getElementById('sortSel').addEventListener('change', e => { state.sort = e.target.value; renderMain(); });
+  document.getElementById('refSel').addEventListener('change', e => { state.ref = e.target.value; renderMain(); });
+  document.getElementById('tierPills').addEventListener('click', e => {
+    const b = e.target.closest('.pill'); if (b) setTier(b.dataset.tier);
+  });
+  document.getElementById('locPills').addEventListener('click', e => {
+    const b = e.target.closest('.pill'); if (b) setLoc(b.dataset.loc);
+  });
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    state.q = ''; document.getElementById('q').value = '';
+    state.ref = 'all'; document.getElementById('refSel').value = 'all';
+    setTier('all'); setLoc('all');
+  });
+  document.getElementById('viewBtn').addEventListener('click', e => {
+    state.view = state.view === 'cards' ? 'table' : 'cards';
+    e.target.textContent = state.view === 'cards' ? 'Table View' : 'Card View';
+    renderMain();
+  });
+  document.getElementById('themeBtn').addEventListener('click', e => {
+    const cur = document.documentElement.getAttribute('data-theme');
+    const nxt = cur === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', nxt);
+    localStorage.setItem(STORAGE_THEME, nxt);
+    e.target.textContent = nxt === 'dark' ? 'Light Mode' : 'Dark Mode';
+  });
+  document.getElementById('content').addEventListener('click', e => {
+    const cp = e.target.closest('[data-copy]');
+    if (cp) {
+      navigator.clipboard?.writeText(cp.dataset.copy).then(() => showToast('Application link copied!'));
+      return;
+    }
+    const mk = e.target.closest('[data-mark]');
+    if (mk) {
+      const id = mk.dataset.mark;
+      if (localApplied.has(id)) {
+        localApplied.delete(id);
+        showToast('Unmarked locally');
+      } else {
+        localApplied.add(id);
+        const shortId = id.split(':').pop();
+        navigator.clipboard?.writeText(`python jobs.py set ${shortId} status=applied`).catch(() => {});
+        showToast('Marked applied! CLI sync command copied.');
+      }
+      localStorage.setItem(STORAGE_APPLIED, JSON.stringify([...localApplied]));
+      renderMain();
+    }
+  });
+
+  renderKPIs();
+  renderTabs();
+  renderMain();
+})();
+</script>
+</body>
+</html>
+"""
+
+
 def render(st=None):
     st = st or load()
     jobs = st["jobs"]
-    new_ids = set(st.get("last_changes", {}).get("new", []))
-    tier_key = lambda j: (TIER_ORDER.get(j.get("tier"), 9), j["company"], j["title"])
-    link = lambda j: f"[Apply]({j['url']})"
-    cols = [("Tier", lambda j: j.get("tier")), ("Company", lambda j: j["company"]),
-            ("Role", lambda j: j["title"]), ("Referral importance", lambda j: j.get("referral")),
-            ("Location", lambda j: j["loc"][:60]),
-            ("Experience asked", lambda j: j.get("exp")), ("Est. salary (LPA)", lambda j: j.get("salary")),
-            ("Why it fits", lambda j: j.get("why")),
-            ("First seen", lambda j: j.get("first_seen")), ("Link", link)]
-    stamp = (f"Last refreshed: {st.get('last_run') or TODAY}. Generated by `jobs.py` from `jobs.json`. "
-             "Edit statuses with `python jobs.py set` (or ask Claude), not by hand.\n")
     outdir = ROOT / "output"
     outdir.mkdir(exist_ok=True)
 
-    active = [j for j in jobs.values() if j["status"] in ACTIVE]
-    new_objs = {id(jobs[i]) for i in new_ids if i in jobs}
-    pending = [j for j in jobs.values() if j["status"] == "new"]
-    files = {"big": ("active_jobs_big_tech.md", "Active jobs: big tech and large companies",
-                     "Big tech, large MNCs and banks. Startups and mid-size companies are in `active_jobs_startups.md`."),
-             "startup": ("active_jobs_startups.md", "Active jobs: startups and mid-size companies",
-                         "Startups and mid-size companies. Big tech and large companies are in `active_jobs_big_tech.md`.")}
-    for size, (fname, heading, scope) in files.items():
-        mine = [j for j in active if company_size(j) == size]
-        fresh = sorted([j for j in mine if id(j) in new_objs], key=tier_key)
-        out = [f"# {heading}\n", stamp, f"\n{scope} Applied jobs, archive and board problems are in `other.md`.\n",
-               SALARY_NOTE]
-        if fresh:
-            out += [f"\n## New since last run ({len(fresh)})\n", table(fresh, cols)]
-        out += [f"\n## Active jobs ({len(mine)})\n", table(sorted(mine, key=tier_key), cols) if mine else "_None._\n"]
-        if pending:
-            out.append(f"\n> {len(pending)} new jobs not yet reviewed by Claude.\n")
-        (outdir / fname).write_text("".join(out), encoding="utf-8")
+    # Remove old markdown outputs so output/jobs.html is the single rendered artifact
+    for old_md in ("active_jobs_big_tech.md", "active_jobs_startups.md", "other.md"):
+        p = outdir / old_md
+        if p.exists():
+            p.unlink()
 
-    out = ["# Applied, archive and boards\n", stamp,
-           "\nActive jobs are in `active_jobs_big_tech.md` and `active_jobs_startups.md`.\n"]
-    tracked = sorted([j for j in jobs.values() if j["status"] in TRACKED + ("rejected",)],
-                     key=lambda j: (j["status"], j["company"]))
-    out += [f"\n## Applied / Interviewing ({len(tracked)})\n",
-            table(tracked, [("Status", lambda j: j["status"]), ("Company", lambda j: j["company"]),
-                            ("Role", lambda j: j["title"]), ("Referral importance", lambda j: j.get("referral")),
-                            ("Tier", lambda j: j.get("tier")),
-                            ("Est. salary (LPA)", lambda j: j.get("salary")),
-                            ("Notes", lambda j: j.get("notes", "")), ("Link", link)])
-            if tracked else "_None yet._\n"]
+    visible_statuses = set(ACTIVE) | set(TRACKED) | {"rejected", "archived"}
+    job_rows = []
+    for jid, j in jobs.items():
+        if j.get("status") not in visible_statuses:
+            continue
+        job_rows.append({
+            "id": jid,
+            "status": j.get("status", ""),
+            "size": company_size(j),
+            "tier": j.get("tier", ""),
+            "company": j.get("company", ""),
+            "title": j.get("title", ""),
+            "loc": j.get("loc", ""),
+            "exp": j.get("exp", ""),
+            "salary": j.get("salary", ""),
+            "referral": j.get("referral", ""),
+            "why": j.get("why", ""),
+            "notes": j.get("notes", ""),
+            "first_seen": j.get("first_seen", ""),
+            "last_seen": j.get("last_seen", ""),
+            "expired_on": j.get("expired_on", ""),
+            "board": j.get("board", ""),
+            "url": j.get("url", ""),
+        })
 
-    arch = sorted([j for j in jobs.values() if j["status"] == "archived"], key=lambda j: j["company"])
-    out += [f"\n## Archive: applied, posting closed ({len(arch)})\n",
-            table(arch, [("Company", lambda j: j["company"]), ("Role", lambda j: j["title"]),
-                         ("Closed on", lambda j: j.get("expired_on")), ("Notes", lambda j: j.get("notes", "")),
-                         ("Link", link)]) if arch else "_None._\n"]
+    active_dates = [r["first_seen"] for r in job_rows if r["status"] == "active" and r["first_seen"]]
+    latest_date = max(active_dates) if active_dates else (st.get("last_run") or TODAY)
+    pending_count = sum(1 for j in jobs.values() if j.get("status") == "new")
 
-    bad = {n: v for n, v in st.get("boards", {}).items() if v["status"] in ("error", "empty", "manual")}
-    if bad:
-        out += ["\n## Boards needing attention\n",
-                table(sorted(bad.items()), [("Company", lambda x: x[0]), ("Status", lambda x: x[1]["status"]),
-                                            ("Detail", lambda x: x[1]["detail"][:80]),
-                                            ("Link", lambda x: x[1]["url"])])]
-    (outdir / "other.md").write_text("".join(out), encoding="utf-8")
+    bad_boards = [
+        {"company": n, "status": v["status"], "detail": v.get("detail", ""), "url": v.get("url", "")}
+        for n, v in sorted(st.get("boards", {}).items())
+        if v.get("status") in ("error", "empty", "manual")
+    ]
+
+    payload = {
+        "last_run": st.get("last_run") or TODAY,
+        "latest_date": latest_date,
+        "pending_count": pending_count,
+        "salary_note": SALARY_NOTE,
+        "jobs": job_rows,
+        "boards": bad_boards,
+    }
+    safe_json = json.dumps(payload, ensure_ascii=False).replace("</", "<\\/")
+    html_out = HTML_TEMPLATE.replace("__DATA_JSON__", safe_json)
+    (outdir / "jobs.html").write_text(html_out, encoding="utf-8")
 
 
 # ---------- main ----------
