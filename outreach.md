@@ -1,6 +1,6 @@
 # Outreach targets: companies likely to hire without a matching posted role
 
-Companies where a backend engineer with about 1 year of experience has a real chance by reaching out directly. They fall into three groups: freshly funded startups (they hire right after a raise, often before posting), companies that hire at the levels around yours but have no 1–2 year role posted, and companies whose careers page explicitly invites applications without a listed role. Checked in Chrome on 2026-11-19 (all 13); funding from Entrackr weekly reports (Oct 5 – Nov 14, 2026). Re-check before writing: a role may have been posted since.
+Companies where a backend engineer with ~2–2.5 years of experience has a real chance by reaching out directly. They fall into three groups: freshly funded startups (they hire right after a raise, often before posting), companies that hire at the levels around yours but have no 2–3 year role posted, and companies whose careers page explicitly invites applications without a listed role. Checked in Chrome on 2026-11-19 (all 13); funding from Entrackr weekly reports (Oct 5 – Nov 14, 2026). Re-check before writing: a role may have been posted since.
 
 Do not contact companies whose postings forbid it (e.g. Secfix: applications only through the form).
 
@@ -27,4 +27,4 @@ Do not contact companies whose postings forbid it (e.g. Secfix: applications onl
 - Founder "DM me" posts on X and LinkedIn: already scanned each run (steps.md step 7).
 
 ## How to reach out
-Short note to a founder or engineering lead (LinkedIn or the careers email): one line on what they just shipped or raised, one line on the closest thing you have built (Provena or the job pipeline for AI/agent startups, UUIDv7 partitioning and Kafka work at Finarkein for fintech), a link, and a concrete ask ("open to an SDE-1 backend role; can I send my resume?"). Follow up once after a week.
+Short note to a founder or engineering lead (LinkedIn or the careers email): one line on what they just shipped or raised, one line on the closest thing you have built (Azure OpenAI code-intelligence tool or GitLab-To-Do sprint bot for AI/dev-tool startups; Java Spring Boot + Kubernetes active-active HA migration for Tier-1 FX derivatives at UBS for fintech/infra), a link (`github.com/Naman-Damani` / `linkedin.com/in/Naman-Damani`), and a concrete ask ("open to an SDE-2 backend/platform role; can I send my resume?"). Follow up once after a week.

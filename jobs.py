@@ -45,19 +45,19 @@ TIER_ORDER = {"Strong": 0, "Good": 1, "Stretch": 2}
 
 def load():
     if STATE.exists():
-        return json.loads(STATE.read_text())
+        return json.loads(STATE.read_text(encoding="utf-8"))
     return {"jobs": {}, "boards": {}, "last_run": None, "last_changes": {}}
 
 
 def save(st):
-    STATE.write_text(json.dumps(st, indent=1, sort_keys=True))
+    STATE.write_text(json.dumps(st, indent=1, sort_keys=True), encoding="utf-8")
 
 
 # ---------- config ----------
 
 def parse_companies():
     boards = []
-    for line in (ROOT / "companies.md").read_text().splitlines():
+    for line in (ROOT / "companies.md").read_text(encoding="utf-8").splitlines():
         m = re.match(r"\s*-\s*(.+?):\s*(https?://\S+)", line)
         if not m:
             continue
@@ -128,7 +128,7 @@ def parse_companies():
 
 
 def parse_prefilter():
-    text = (ROOT / "criteria.md").read_text()
+    text = (ROOT / "criteria.md").read_text(encoding="utf-8")
     block = re.search(r"```prefilter\n(.*?)```", text, re.S).group(1)
     cfg = {}
     for line in block.splitlines():
@@ -974,7 +974,7 @@ def cmd_fetch(only=None, linkedin=None):
                 st["jobs"][jid] = dict(board=key, company=name, title=j["title"], loc=j["loc"], url=j["url"],
                                        status="new", tier="", exp="", why="",
                                        first_seen=TODAY, last_seen=TODAY)
-                (CACHE / f"{safe(jid)}.txt").write_text(j["desc"])
+                (CACHE / f"{safe(jid)}.txt").write_text(j["desc"], encoding="utf-8")
                 new.append(jid)
                 added.append(jid)
         summary = f"{len(jobs)} postings, {len(added)} new" + (f", {n_exp} expired" if n_exp else "")
@@ -1092,7 +1092,7 @@ def cmd_review(show_all=False):
     print(f"{len(rows)} jobs awaiting review\n")
     for jid, j in sorted(rows, key=lambda x: (x[1]["company"], x[1]["title"])):
         p = CACHE / f"{safe(jid)}.txt"
-        desc = p.read_text() if p.exists() else ""
+        desc = p.read_text(encoding="utf-8") if p.exists() else ""
         yrs, flags, tech = summarize(desc)
         print(f"== {jid}\n   {j['company']} | {j['title']} | {j['loc'][:80]}\n   {j['url']}")
         print(f"   tech: {', '.join(tech)}")
@@ -1212,7 +1212,7 @@ def render(st=None):
         out += [f"\n## Active jobs ({len(mine)})\n", table(sorted(mine, key=tier_key), cols) if mine else "_None._\n"]
         if pending:
             out.append(f"\n> {len(pending)} new jobs not yet reviewed by Claude.\n")
-        (outdir / fname).write_text("".join(out))
+        (outdir / fname).write_text("".join(out), encoding="utf-8")
 
     out = ["# Applied, archive and boards\n", stamp,
            "\nActive jobs are in `active_jobs_big_tech.md` and `active_jobs_startups.md`.\n"]
@@ -1238,7 +1238,7 @@ def render(st=None):
                 table(sorted(bad.items()), [("Company", lambda x: x[0]), ("Status", lambda x: x[1]["status"]),
                                             ("Detail", lambda x: x[1]["detail"][:80]),
                                             ("Link", lambda x: x[1]["url"])])]
-    (outdir / "other.md").write_text("".join(out))
+    (outdir / "other.md").write_text("".join(out), encoding="utf-8")
 
 
 # ---------- main ----------

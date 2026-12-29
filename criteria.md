@@ -8,7 +8,7 @@ Two layers:
 max_years: 2.5
 title_include: engineer|developer|\bsde\b|software|backend|platform|infrastructure|devops|cloud
 title_exclude: sales|solutions|support|account|manager|director|head of|\bvp\b|principal|(?<!technical )staff|lead|architect|senior|\bsr\.?\b|distinguished|designer|hardware|silicon|firmware|embedded|\bios\b|android|professional services|customer|field|recruit|\bhr\b|data scientist|forward deployed|\biii\b|\biv\b|engineer [34]\b|\bintern\b|internship|graduate|new grad|fresher|trainee|apprentice|vice president|\bavp\b|\bsre\b|site reliability|reliability engineer|\btest|\bqa\b|quality (?:assurance|engineer)|\bsdet\b|in test\b|validation|verification
-company_exclude: ^(?:canonical|barclays)\b
+company_exclude: ^(?:canonical|barclays|ubs)\b
 search_company_exclude: \b(?:infosys|tcs|tata consultancy|wipro|hcl|tech mahindra|cognizant|capgemini|accenture|ltimindtree|mphasis|birlasoft|ust|ntt data|hexaware|persistent systems|zensar|coforge|virtusa|ascendion|artech|edurun|talentrabbit|technogen|huntingcube|scoutit|jobgether|flexiple|crossover|turing|randstad|teksystems|adecco|quess|innovative information|data eminence|madgeek|vayuz|idx|bristlecone|exl|genpact|iris software|sopra steria|nagarro|mindtree|kpit|cyient|sonata|mastek|happiest minds|3i infotech|niit|rarr|recruit\w*|staffing|consult\w*|talent\w*|hiring|jobs|careers|placement\w*|manpower|solutions pvt)\b
 location_include: india|bengal|bangalore|pune|mumbai|hyderabad|delhi|gurgaon|gurugram|noida|chennai|apac|asia|anywhere|worldwide|global|^remote$|^remote remote$
 ```
@@ -18,7 +18,7 @@ location_include: india|bengal|bangalore|pune|mumbai|hyderabad|delhi|gurgaon|gur
 ## Profile
 Source: `NAMAN_RESUME_07_05_26.pdf`.
 - Naman Damani, based in Pune, India. B.E. Information Technology, PICT (Jul 2024, CGPA 8.72).
-- Software Engineer at UBS (Pune) since Aug 2024 (2 years 4 months full-time as of Nov 2026), FX derivatives / Principal Flow Trading:
+- Software Engineer at UBS (Pune) since Aug 2024 (~2 years 4 months full-time as of Dec 2026), FX derivatives / Principal Flow Trading:
   - Java Spring Boot backend features for the PFT FX derivatives system.
   - Monolith (RHEL) → microservices migration of ZFM adapters onto UBS's Kubernetes platform; active-active HA design (50/50 load, automatic failover) for Tier-1 trading.
   - Built monitoring services (ChatService → MS Teams alerts, BigPanda → incident tickets) end to end, including Azure App Service infra via Terraform.
@@ -43,7 +43,7 @@ Target roles for **~2–2.5 years** of experience (SDE-2 / Software Engineer II 
 ## Preferences
 - Minimum pay (user, 2026-11-26): skip roles whose estimated total comp range tops out below 20 LPA; prefer roles whose range starts at 20 LPA or more. No upper cap.
 - Prefer backend (Java/Spring Boot), distributed systems, cloud/platform/DevOps-flavoured backend, fintech/trading, and AI tooling roles.
-- Excluded companies (inherited, 2026-10-06): Barclays, Canonical. Their boards are under "Excluded by user" in companies.md and aren't fetched; jobs from aggregators (HN, Himalayas, Remotive) are titled "Company: Role" and dropped by `company_exclude`. Never add their jobs.
+- Excluded companies: Barclays, Canonical (inherited 2026-10-06), UBS (current employer, added 2026-12-16). Their boards are under "Excluded by user" in companies.md and aren't fetched; jobs from aggregators (HN, Himalayas, Remotive) are titled "Company: Role" and dropped by `company_exclude`. Never add their jobs.
 - No testing roles (inherited, 2026-10-09): QA, SDET, test/automation-test, quality, validation and verification titles are excluded by the title prefilter; also skip in review when the description is mainly testing.
 - No SRE / site-reliability roles (inherited, 2026-10-07); excluded by the title prefilter.
 - Google jobs are fetched at Google's own "Early" level and tagged `[Early]` (Software Engineer II/III at Google fit ~2 years).

@@ -280,7 +280,6 @@ These used to be `jobs.py` boards (added 2026-11-14). They paged ~30 guest-API r
 - INDmoney: https://www.linkedin.com/jobs/search?f_C=14406593&location=India (SDE-1 18–34; careers page https://indmoney.com/careers)
 - Acko: https://www.linkedin.com/jobs/search?f_C=13250135&location=India (SDE-1 18–34; careers page https://acko.com/careers)
 - Soroco: https://soroco.zohorecruit.com/jobs/Careers (SDE-1 20–34)
-- UBS: https://www.linkedin.com/jobs/search?f_C=1214&location=India (SDE-1 18–32; careers page https://ubs.com/careers)
 - Pine Labs: https://www.linkedin.com/jobs/search?f_C=554421&location=India (SDE-1 18–32; careers page https://pinelabs.com/careers)
 - MSCI: https://www.linkedin.com/jobs/search?f_C=6387&location=India (SDE-1 18–32; careers page https://msci.com/careers)
 - MoEngage: https://www.linkedin.com/jobs/search?f_C=4800048&location=India (SDE-1 18–32; careers page https://moengage.com/careers)
@@ -324,6 +323,7 @@ These used to be `jobs.py` boards (added 2026-11-14). They paged ~30 guest-API r
 
 - Canonical — https://job-boards.greenhouse.io/canonical
 - Barclays — https://barclays.wd3.myworkdayjobs.com/External_Career_Site_Barclays (17)
+- UBS — https://www.linkedin.com/jobs/search?f_C=1214&location=India (current employer, excluded 2026-12-16)
 
 ## Unreachable career pages: read via LinkedIn instead (2026-10-13)
 

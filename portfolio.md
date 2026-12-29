@@ -1,1 +1,2 @@
-https://aniketkolte-zeta.vercel.app/
+https://github.com/Naman-Damani
+https://linkedin.com/in/Naman-Damani
